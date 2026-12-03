@@ -29,21 +29,20 @@ jobs:
 
       # The sample videos aren't in the repository; try downloading from this repo's releases if present, otherwise skip cleanly.
       - name: Get the sample videos (optional)
+        continue-on-error: true
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Force -Path build | Out-Null
-          try {
-            gh release download --repo "${{ github.repository }}" --pattern Litely-samples.zip --dir build 2>$null
-            if (Test-Path build\Litely-samples.zip) {
-              Expand-Archive build\Litely-samples.zip -DestinationPath build\samples -Force
-              Remove-Item build\Litely-samples.zip
-              Get-ChildItem build\samples | Format-Table Name, Length
-            } else {
-              Write-Host "No Litely-samples.zip found in repository releases; building without bundled sample videos."
-            }
-          } catch {
-            Write-Host "Skipping sample videos download: $_"
+          gh release download --repo "${{ github.repository }}" --pattern Litely-samples.zip --dir build 2>$null
+          if ($LASTEXITCODE -eq 0 -and (Test-Path build\Litely-samples.zip)) {
+            Expand-Archive build\Litely-samples.zip -DestinationPath build\samples -Force
+            Remove-Item build\Litely-samples.zip
+            Get-ChildItem build\samples | Format-Table Name, Length
+          } else {
+            Write-Host "No Litely-samples.zip found in repository releases; building without bundled sample videos."
           }
+          exit 0
 
       - name: Install Inno Setup
         shell: pwsh
