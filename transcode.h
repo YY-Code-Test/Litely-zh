@@ -41,7 +41,7 @@ std::wstring videoFilter() {
   std::wstring patterns;
   for (auto extension : videoExtensions)
     patterns += (patterns.empty() ? L"*" : L";*") + std::wstring(extension);
-  return L"Videos and GIFs" + std::wstring(1, L'\0') + patterns + std::wstring(1, L'\0') + L"All files" +
+  return L"视频和 GIF" + std::wstring(1, L'\0') + patterns + std::wstring(1, L'\0') + L"所有文件" +
          std::wstring(1, L'\0') + L"*.*" + std::wstring(1, L'\0');
 }
 

@@ -714,7 +714,7 @@ void parkPlayer() {
 void finishPause() {
   parkPlayer();
   saveState();
-  status(L"Litely - paused");
+  status(L"Litely - 已暂停");
 }
 void startClock();
 void freeze(bool manual = true) {
@@ -752,7 +752,7 @@ void freeze(bool manual = true) {
     return;
   }
   if (manual)
-    status(L"Litely - paused");
+    status(L"Litely - 已暂停");
   applyingPause = true;
   pauseWorker = std::thread([path = snapshot, window = controller] {
     HRESULT result = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -888,7 +888,7 @@ void visibility() {
         SetTimer(controller, Unload, 2000, nullptr);
       }
     }
-    status(L"Litely - desktop covered");
+    status(L"Litely - 桌面已遮挡");
     return;
   }
   KillTimer(controller, Unload);
@@ -898,7 +898,7 @@ void visibility() {
     openPlayer();
   else if (resume && ready)
     resumePlayer();
-  status(playingFile != source ? L"Litely - playing (30 fps on battery)" : L"Litely - playing");
+  status(playingFile != source ? L"Litely - 播放中（电池 30 fps）" : L"Litely - 播放中");
 }
 void CALLBACK windowEvent(HWINEVENTHOOK, DWORD event, HWND w, LONG object,
                           LONG child, DWORD, DWORD) {
@@ -1026,7 +1026,7 @@ void refreshTrayUsage() {
   if (gpu >= 0)
     swprintf_s(text, L"%.0f MiB", gpu);
   else
-    wcscpy_s(text, L"Unavailable");
+    wcscpy_s(text, L"不可用");
   trayUsage[2] = text;
 }
 // The tray menu's scaling, taken from the window that owns it.
@@ -1047,18 +1047,23 @@ HFONT menuFont(bool heading = false) {
   }
   return heading ? bold : font;
 }
-const wchar_t *const usageLabels[3] = {L"CPU", L"RAM", L"Video memory"};
+const wchar_t *const usageLabels[3] = {L"CPU", L"内存", L"显存"};
 // Where menu text starts: past the check-mark column, as Windows places its own items.
 int menuTextLeft(UINT dpi) { return GetSystemMetricsForDpi(SM_CXMENUCHECK, dpi) + MulDiv(8, dpi, 288); }
 // Measures the usage block: label column width and line height, in device pixels.
 void usageMetrics(HDC dc, int &labelWidth, int &valueWidth, int &line) {
   auto old = SelectObject(dc, menuFont());
   SIZE size{};
-  GetTextExtentPoint32W(dc, usageLabels[2], (int)wcslen(usageLabels[2]), &size);
-  labelWidth = size.cx;
-  line = size.cy;
+  labelWidth = 0;
+  line = 0;
+  for (int k = 0; k < 3; k++) {
+    GetTextExtentPoint32W(dc, usageLabels[k], (int)wcslen(usageLabels[k]), &size);
+    labelWidth = (std::max)(labelWidth, (int)size.cx);
+    line = (std::max)(line, (int)size.cy);
+  }
   // Sized for the widest reading, so the menu never needs to grow.
-  GetTextExtentPoint32W(dc, L"Unavailable", 11, &size);
+  const wchar_t *sampleVal = L"≈ 9999 MiB";
+  GetTextExtentPoint32W(dc, sampleVal, (int)wcslen(sampleVal), &size);
   valueWidth = size.cx;
   SelectObject(dc, old);
 }
@@ -1085,20 +1090,20 @@ void menu(const POINT *anchor) {
   auto item = [](HMENU into, UINT flags, UINT_PTR id, const wchar_t *label) {
     AppendMenuW(into, flags | MF_OWNERDRAW, id, label);
   };
-  item(m, 0, 10, L"Open Litely");
+  item(m, 0, 10, L"打开 Litely");
   SetMenuDefaultItem(m, 10, FALSE);
-  item(m, applyingPause ? MF_GRAYED : 0, 1, L"Choose video...");
-  item(m, source.empty() ? MF_GRAYED : 0, 2, paused ? L"Resume" : L"Pause on this frame");
+  item(m, applyingPause ? MF_GRAYED : 0, 1, L"选择视频...");
+  item(m, source.empty() ? MF_GRAYED : 0, 2, paused ? L"恢复播放" : L"暂停在当前帧");
   AppendMenu(m, MF_SEPARATOR, 0, nullptr);
   HMENU modes = CreatePopupMenu();
-  item(modes, 0, SmoothResume, L"Smooth resume");
-  item(modes, 0, MaximumSavings, L"Maximum savings");
+  item(modes, 0, SmoothResume, L"流畅恢复");
+  item(modes, 0, MaximumSavings, L"极致省资源");
   CheckMenuRadioItem(modes, SmoothResume, MaximumSavings,
                      maximumSavings ? MaximumSavings : SmoothResume,
                      MF_BYCOMMAND);
-  item(m, MF_POPUP, reinterpret_cast<UINT_PTR>(modes), L"Performance");
-  item(m, 0, 11, L"Settings...");
-  item(m, 0, 3, L"Exit Litely");
+  item(m, MF_POPUP, reinterpret_cast<UINT_PTR>(modes), L"性能模式");
+  item(m, 0, 11, L"设置...");
+  item(m, 0, 3, L"退出 Litely");
   POINT p;
   if(anchor)p=*anchor;else GetCursorPos(&p);
   static ATOM hostClass = [] {
@@ -1145,13 +1150,13 @@ void failed(HRESULT h) {
   closePlayer();
   wchar_t msg[256];
   swprintf_s(msg,
-             L"Playback stopped (0x%08X).",
+             L"播放已停止 (0x%08X)。",
              unsigned(h));
   if (probe) {
     report << msg << std::endl;
     PostQuitMessage(1);
   } else {
-    status(L"Litely - playback stopped");
+    status(L"Litely - 播放已停止");
     MessageBox(controller, msg, L"Litely", MB_OK | MB_ICONERROR);
   }
 }
@@ -1327,7 +1332,7 @@ LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b) {
           DXGI_ADAPTER_DESC about{};
           if (SUCCEEDED(device.As(&dx)) && SUCCEEDED(dx->GetAdapter(&adapter)))
             adapter->GetDesc(&about);
-          playbackPath = (directActive ? L"Lowest-memory decoder · " : leanActive ? L"Hardware decode, direct · " : L"Compatibility mode · ") + std::wstring(about.Description);
+          playbackPath = (directActive ? L"最低内存解码器 · " : leanActive ? L"硬件直出解码 · " : L"兼容模式 · ") + std::wstring(about.Description);
         }
         if (position > 0 && !leanActive) {
           seekStarted = GetTickCount64();
@@ -1414,7 +1419,7 @@ LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM a, LPARAM b) {
       RECT heading{left, top, boxWidth, top + line};
       SelectObject(dc, menuFont(true));
       SetTextColor(dc, RGB(24, 24, 24));
-      DrawTextW(dc, L"Wallpaper usage", -1, &heading, DT_SINGLELINE | DT_LEFT | DT_NOPREFIX);
+      DrawTextW(dc, L"壁纸资源占用", -1, &heading, DT_SINGLELINE | DT_LEFT | DT_NOPREFIX);
       SelectObject(dc, menuFont());
       top += line;
       for (int k = 0; k < 3; k++) {
@@ -1628,7 +1633,7 @@ int WINAPI wWinMain(HINSTANCE app, HINSTANCE, PWSTR, int) {
       WTSRegisterSessionNotification(controller, NOTIFY_FOR_THIS_SESSION);
       visibility();
       if (paused)
-        status(L"Litely - paused");
+        status(L"Litely - 已暂停");
       if (source.empty() && !startup)
         openLibrary();
     }

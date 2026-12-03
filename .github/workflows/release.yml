@@ -27,14 +27,23 @@ jobs:
           $version = $rc.Matches[0].Groups[1].Value
           if ($version -ne $tag) { throw "litely.rc says $version but the tag is v$tag" }
 
-      # The sample videos aren't in the repository; they come from the latest release's Litely-samples.zip.
-      - name: Get the sample videos
+      # The sample videos aren't in the repository; try downloading from this repo's releases if present, otherwise skip cleanly.
+      - name: Get the sample videos (optional)
         shell: pwsh
         run: |
-          gh release download --repo "${{ github.repository }}" --pattern Litely-samples.zip --dir build
-          Expand-Archive build\Litely-samples.zip -DestinationPath build\samples -Force
-          Remove-Item build\Litely-samples.zip
-          Get-ChildItem build\samples | Format-Table Name, Length
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          try {
+            gh release download --repo "${{ github.repository }}" --pattern Litely-samples.zip --dir build 2>$null
+            if (Test-Path build\Litely-samples.zip) {
+              Expand-Archive build\Litely-samples.zip -DestinationPath build\samples -Force
+              Remove-Item build\Litely-samples.zip
+              Get-ChildItem build\samples | Format-Table Name, Length
+            } else {
+              Write-Host "No Litely-samples.zip found in repository releases; building without bundled sample videos."
+            }
+          } catch {
+            Write-Host "Skipping sample videos download: $_"
+          }
 
       - name: Install Inno Setup
         shell: pwsh
@@ -48,7 +57,8 @@ jobs:
       - name: Checksums
         shell: pwsh
         run: |
-          Get-ChildItem build\installer\Litely-Setup.exe, build\installer\Litely-portable.zip, build\installer\Litely-samples.zip |
+          $targets = @("build\installer\Litely-Setup.exe", "build\installer\Litely-portable.zip", "build\installer\Litely-samples.zip") | Where-Object { Test-Path $_ }
+          Get-ChildItem $targets |
             ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash, $_.Name } |
             Set-Content build\installer\SHA256SUMS.txt
           Get-Content build\installer\SHA256SUMS.txt
@@ -58,6 +68,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: litely-build
+          if-no-files-found: ignore
           path: |
             build/installer/Litely-Setup.exe
             build/installer/Litely-portable.zip
@@ -71,5 +82,6 @@ jobs:
           $sums = Get-Content build\installer\SHA256SUMS.txt -Raw
           $notes = "Write the changes here before publishing.`n`n## Checksums (SHA-256)`n`n``````n$sums``````"
           $title = 'Litely ' + "${{ github.ref_name }}".TrimStart('v')
-          gh release create "${{ github.ref_name }}" build\installer\Litely-Setup.exe build\installer\Litely-portable.zip build\installer\Litely-samples.zip `
+          $assets = @("build\installer\Litely-Setup.exe", "build\installer\Litely-portable.zip", "build\installer\Litely-samples.zip") | Where-Object { Test-Path $_ }
+          gh release create "${{ github.ref_name }}" @assets `
             --repo "${{ github.repository }}" --draft --title $title --notes $notes

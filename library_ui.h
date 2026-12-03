@@ -15,7 +15,7 @@ HFONT uiFont = nullptr;
 HBRUSH uiBrush = nullptr;
 ULONG_PTR graphicsToken = 0;
 std::unique_ptr<Gdiplus::Bitmap> previewImage;
-std::wstring statsText = L"Measuring...";
+std::wstring statsText = L"测量中...";
 double lastCPU = 0;
 ULONGLONG lastSample = 0;
 float previewOpacity = 1;
@@ -90,8 +90,8 @@ bool fontExists(const wchar_t *family){
   EnumFontFamiliesEx(dc,&query,[](const LOGFONT*,const TEXTMETRIC*,DWORD,LPARAM out){*(bool*)out=true;return 0;},(LPARAM)&found,0);
   ReleaseDC(nullptr,dc);return found;
 }
-const wchar_t *textFace(){static auto face=fontExists(L"Segoe UI Variable Text")?L"Segoe UI Variable Text":L"Segoe UI";return face;}
-const wchar_t *displayFace(){static auto face=fontExists(L"Segoe UI Variable Display")?L"Segoe UI Variable Display":L"Segoe UI";return face;}
+const wchar_t *textFace(){static auto face=fontExists(L"Microsoft YaHei UI")?L"Microsoft YaHei UI":fontExists(L"Segoe UI Variable Text")?L"Segoe UI Variable Text":L"Segoe UI";return face;}
+const wchar_t *displayFace(){static auto face=fontExists(L"Microsoft YaHei UI")?L"Microsoft YaHei UI":fontExists(L"Segoe UI Variable Display")?L"Segoe UI Variable Display":L"Segoe UI";return face;}
 const wchar_t *iconFace(){static auto face=fontExists(L"Segoe Fluent Icons")?L"Segoe Fluent Icons":L"Segoe MDL2 Assets";return face;}
 struct DpiScope{int old;DpiScope(int dpi):old(libraryDpi){libraryDpi=dpi;}~DpiScope(){libraryDpi=old;}};
 // GDI+ drawing in device pixels with anti-aliasing; callers pass 96-dpi layout units.
@@ -261,7 +261,7 @@ std::wstring readVideoDetails(const fs::path &path,DWORD *widthOut=nullptr,DWORD
     swprintf_s(fps, rate % 1000 ? L"%.2f" : L"%.0f", rate / 1000.);
     details += (details.empty()?L"":L" · ") + std::wstring(fps) + L" fps";
   }
-  return details.empty()?L"Video":details;
+  return details.empty()?L"视频":details;
 }
 bool isPlaybackCopy(const fs::path &video){
   auto copies=(folder/L"optimized").wstring()+L"\\";
@@ -304,7 +304,7 @@ void updateBattery() {
       freeze(false);
     else if (!applyingPause)
       closePlayer();
-    status(L"Litely - paused for Energy Saver");
+    status(L"Litely - 节电模式下已暂停");
   } else if (!paused && !applyingPause)
     visibility();
 }
@@ -544,8 +544,8 @@ INT_PTR dialogTheme(HWND dialog,UINT message,WPARAM a,LPARAM b,DialogPainter pai
 }
 const wchar_t *removeName=L"";
 void paintRemove(HWND,HDC dc){
-  paintText(dc,L"Remove “"+std::wstring(removeName)+L"” from your library?",{24,22,376,46},16,cText,FW_SEMIBOLD);
-  paintText(dc,L"The video file stays where it is. You can add it again any time.",{24,52,376,96},13,cMuted,FW_NORMAL,DT_LEFT|DT_WORDBREAK);
+  paintText(dc,L"从壁纸库中移除“"+std::wstring(removeName)+L"”？",{24,22,376,46},16,cText,FW_SEMIBOLD);
+  paintText(dc,L"原视频文件仍保留在原位置，您可以随时重新添加。",{24,52,376,96},13,cMuted,FW_NORMAL,DT_LEFT|DT_WORDBREAK);
 }
 INT_PTR CALLBACK removeProc(HWND w,UINT m,WPARAM a,LPARAM b){
   if(m==WM_INITDIALOG){
@@ -589,22 +589,22 @@ void paintImport(HWND w,HDC dc){
   if(job.duration){auto s=job.duration/10000000;swprintf_s(text,L"%llu:%02llu",s/60,s%60);add(text);}
   if(job.bytes){bool gb=job.bytes>=1000000000,mb=job.bytes>=1000000;swprintf_s(text,gb?L"%.1f GB":mb?L"%.0f MB":L"%.0f KB",job.bytes/(gb?1e9:mb?1e6:1e3));add(text);}
   paintText(dc,facts,{24,46,436,66},12,cMuted);
-  paintText(dc,L"Resolution",{24,86,436,106},13,cSoft,FW_SEMIBOLD);
-  paintText(dc,L"Frame rate",{24,156,436,176},13,cSoft,FW_SEMIBOLD);
-  paintText(dc,L"Playback",{24,226,436,246},13,cSoft,FW_SEMIBOLD);
+  paintText(dc,L"分辨率",{24,86,436,106},13,cSoft,FW_SEMIBOLD);
+  paintText(dc,L"帧率",{24,156,436,176},13,cSoft,FW_SEMIBOLD);
+  paintText(dc,L"播放模式",{24,226,436,246},13,cSoft,FW_SEMIBOLD);
   bool lowest=IsDlgButtonChecked(w,308)!=0;
   RECT box{24,296,436,452};
   fillRound(dc,box,cRaised,10);
-  paintText(dc,L"Estimated while playing, with the Library closed",{40,310,420,328},12,cMuted);
+  paintText(dc,L"关闭壁纸库窗口后播放时的预估占用",{40,310,420,328},12,cMuted);
   if(!job.width || !job.height || !job.rate){
-    paintText(dc,L"Windows couldn't read this video's size or frame rate, so Litely can't estimate savings.",{40,336,420,400},13,cSoft,FW_NORMAL,DT_LEFT|DT_WORDBREAK);
+    paintText(dc,L"Windows 无法读取此视频的分辨率或帧率，因此 Litely 无法预估资源节省量。",{40,336,420,400},13,cSoft,FW_NORMAL,DT_LEFT|DT_WORDBREAK);
   }else{
     double scale=importScale(job,chosenLimit(w)),before=job.width*(double)job.height/1e6,after=before*scale*scale;
     double fps=job.rate/1000.,next=IsDlgButtonChecked(w,306)?std::min(30.,fps):fps;
     struct Row{const wchar_t *label;double from,to;const wchar_t *unit;};
-    Row rows[]={{L"Video memory",videoMemory(before),lowest?directVideoMemory(after):videoMemory(after),L" MiB"},
-                {L"RAM",processMemory(before),lowest?directProcessMemory(after):processMemory(after),L" MiB"},
-                {L"Frames per second",fps,next,L""}};
+    Row rows[]={{L"显存",videoMemory(before),lowest?directVideoMemory(after):videoMemory(after),L" MiB"},
+                {L"内存",processMemory(before),lowest?directProcessMemory(after):processMemory(after),L" MiB"},
+                {L"帧率 (FPS)",fps,next,L""}};
     for(int k=0;k<3;k++){
       auto &row=rows[k];int y=336+k*38;
       paintText(dc,row.label,{40,y,240,y+18},13,cSoft);
@@ -618,7 +618,7 @@ void paintImport(HWND w,HDC dc){
       wcscpy_s(text,(row.to==row.from?number(row.from):number(row.from)+L"  →  "+number(row.to)).c_str());
       paintText(dc,text,{200,y,360,y+18},13,cText,FW_NORMAL,DT_RIGHT|DT_SINGLELINE);
       double ratio=row.from>0?row.to/row.from:1;
-      if(ratio<.995)swprintf_s(text,L"−%.0f%%",(1-ratio)*100);else wcscpy_s(text,L"Same");
+      if(ratio<.995)swprintf_s(text,L"−%.0f%%",(1-ratio)*100);else wcscpy_s(text,L"相同");
       paintText(dc,text,{364,y,420,y+18},13,ratio<.995?cAccent:cMuted,FW_SEMIBOLD,DT_RIGHT|DT_SINGLELINE);
       RECT track{40,y+23,420,y+28};
       fillRound(dc,track,cLine,2.5f);
@@ -628,7 +628,7 @@ void paintImport(HWND w,HDC dc){
   }
   RECT note{24,458,436,476};
   if(job.copy){
-    if(job.percent>=0)swprintf_s(text,L"Converting…  %d%%",job.percent);else wcscpy_s(text,L"Converting…");
+    if(job.percent>=0)swprintf_s(text,L"正在转换…  %d%%",job.percent);else wcscpy_s(text,L"正在转换…");
     paintText(dc,text,note,12,cSoft);
     RECT track{24,482,436,487};
     fillRound(dc,track,cLine,2.5f);
@@ -637,9 +637,9 @@ void paintImport(HWND w,HDC dc){
     else{int span=(track.right-track.left)/4,offset=(job.tick*12)%(track.right-track.left+span)-span;
          fill.left=std::max(track.left,track.left+offset);fill.right=std::min(track.right,track.left+offset+span);}
     if(fill.right>fill.left)fillRound(dc,fill,cAccent,2.5f);
-  }else paintText(dc,lowest?L"Creates a larger copy that needs the least memory. Your original file is kept.":
-                     convertChoice(w) || needsCopy(job.original)?L"Creates an H.264 playback copy in Litely's folder. Your original file is kept.":
-                                     L"Plays your file directly. Nothing is copied.",note,12,cMuted);
+  }else paintText(dc,lowest?L"生成体积稍大但内存占用最低的副本，不会修改原文件。":
+                     convertChoice(w) || needsCopy(job.original)?L"在 Litely 目录中创建 H.264 播放副本，不会修改原文件。":
+                                     L"直接播放原文件，不复制任何文件。",note,12,cMuted);
 }
 void stopConversion(ImportJob &job,bool cancelled){
   if(job.copy){transcodeStop(*job.copy,cancelled);job.copy.reset();}
@@ -762,25 +762,25 @@ void finishBatteryCopy(){
   else updatePlayFile();
   refreshSettings();
 }
-const wchar_t *unreadableVideo=L"Windows couldn't read this video. The file may be incomplete or damaged, such as an unfinished download.";
+const wchar_t *unreadableVideo=L"Windows 无法读取此视频。文件可能不完整或已损坏（例如尚未下载完成）。";
 // Names the missing Store extension when Windows recognised the video's format but has no decoder for it.
 std::wstring conversionError(const Transcode &copy){
-  std::wstring unchanged=L" Your original file is unchanged.";
+  std::wstring unchanged=L" 您的原文件未被修改。";
   if(copy.error==MF_E_UNSUPPORTED_BYTESTREAM_TYPE || copy.error==MF_E_UNSUPPORTED_FORMAT)
-    return L"Windows can't open this kind of file, so Litely can't use it."+unchanged;
+    return L"Windows 无法打开此类文件，因此 Litely 无法使用它。"+unchanged;
   if(copy.error==MF_E_TOPO_CODEC_NOT_FOUND || copy.error==MF_E_INVALIDMEDIATYPE){
     struct Codec{GUID format;const wchar_t *name,*extension;};
-    const Codec codecs[]={{MFVideoFormat_HEVC,L"HEVC",L"HEVC Video Extensions"},{MFVideoFormat_AV1,L"AV1",L"AV1 Video Extension"},
-                          {MFVideoFormat_VP90,L"VP9",L"VP9 Video Extensions"},{MFVideoFormat_MPEG2,L"MPEG-2",L"MPEG-2 Video Extension"}};
+    const Codec codecs[]={{MFVideoFormat_HEVC,L"HEVC",L"HEVC 视频扩展"},{MFVideoFormat_AV1,L"AV1",L"AV1 视频扩展"},
+                          {MFVideoFormat_VP90,L"VP9",L"VP9 视频扩展"},{MFVideoFormat_MPEG2,L"MPEG-2",L"MPEG-2 视频扩展"}};
     for(auto &codec:codecs)
       if(copy.codec==codec.format)
-        return L"This video uses "+std::wstring(codec.name)+L", which Windows can't decode yet. Install "+codec.extension+
-               L" from the Microsoft Store, then add the video again."+unchanged;
-    return L"Windows doesn't have a decoder for this video's format, so Litely can't convert it."+unchanged;
+        return L"此视频使用 "+std::wstring(codec.name)+L" 编码，Windows 当前无法解码。请先从 Microsoft Store 安装「"+codec.extension+
+               L"」，然后重新添加该视频。"+unchanged;
+    return L"Windows 缺少此视频格式的解码器，因此 Litely 无法转换它。"+unchanged;
   }
   // A cut-off file fails with varying errors, but always before a single frame is read.
   if(!copy.decoded)return unreadableVideo+unchanged;
-  return L"Litely couldn't convert this video."+unchanged;
+  return L"Litely 无法转换此视频。"+unchanged;
 }
 INT_PTR CALLBACK importProc(HWND w,UINT msg,WPARAM a,LPARAM b){
   auto job=reinterpret_cast<ImportJob*>(GetWindowLongPtr(w,DWLP_USER));
@@ -795,11 +795,11 @@ INT_PTR CALLBACK importProc(HWND w,UINT msg,WPARAM a,LPARAM b){
     placeDip(w,305,14,180,174,32);placeDip(w,306,192,180,110,32);
     placeDip(w,307,14,250,174,32);placeDip(w,308,192,250,150,32);
     placeDip(w,IDCANCEL,340,498,96,36);placeDip(w,IDOK,236,498,96,36);
-    std::wstring original=L"Original";
+    std::wstring original=L"原始";
     if(job->height)original+=L" ("+std::to_wstring(job->height)+L"p)";
     SetDlgItemText(w,301,original.c_str());
-    wchar_t rate[48]=L"Original";
-    if(job->rate)swprintf_s(rate,!(job->rate%1000)?L"Original (%.0f fps)":!(job->rate%100)?L"Original (%.1f fps)":L"Original (%.2f fps)",job->rate/1000.);
+    wchar_t rate[48]=L"原始";
+    if(job->rate)swprintf_s(rate,!(job->rate%1000)?L"原始 (%.0f fps)":!(job->rate%100)?L"原始 (%.1f fps)":L"原始 (%.2f fps)",job->rate/1000.);
     SetDlgItemText(w,305,rate);
     bool known=job->width && job->height;
     EnableWindow(GetDlgItem(w,302),!known || importScale(*job,1080)<1);
@@ -877,7 +877,7 @@ INT_PTR CALLBACK importProc(HWND w,UINT msg,WPARAM a,LPARAM b){
   job->copy->limit=limit;job->copy->cap=cap;job->copy->lowest=lowest;
   if(!transcodeStart(*job->copy,THREAD_PRIORITY_NORMAL)){
     job->copy.reset();
-    MessageBox(w,L"Could not start the conversion.",L"Litely",MB_ICONERROR);return TRUE;
+    MessageBox(w,L"无法启动视频转换。",L"Litely",MB_ICONERROR);return TRUE;
   }
   for(int id:{301,302,303,305,306,307,308,IDOK})EnableWindow(GetDlgItem(w,id),FALSE);
   SetFocus(GetDlgItem(w,IDCANCEL));
@@ -919,7 +919,7 @@ INT_PTR CALLBACK renameProc(HWND dialog,UINT message,WPARAM a,LPARAM b){
     placeDip(dialog,201,34,58,332,22);placeDip(dialog,IDCANCEL,280,116,96,36);placeDip(dialog,IDOK,176,116,96,36);
     SendDlgItemMessage(dialog,201,WM_SETFONT,(WPARAM)CreateFont(-px(14),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,textFace()),FALSE);
   }
-  if(auto themed=dialogTheme(dialog,message,a,b,[](HWND,HDC dc){paintText(dc,L"Name shown in your library",{24,18,376,38},13,cSoft,FW_SEMIBOLD);}))return themed;
+  if(auto themed=dialogTheme(dialog,message,a,b,[](HWND,HDC dc){paintText(dc,L"在壁纸库中显示的名称",{24,18,376,38},13,cSoft,FW_SEMIBOLD);}))return themed;
   if(message==WM_INITDIALOG){
     auto name=reinterpret_cast<const wchar_t*>(b);
     SetDlgItemText(dialog,201,name);
@@ -942,7 +942,7 @@ INT_PTR CALLBACK renameProc(HWND dialog,UINT message,WPARAM a,LPARAM b){
       auto key=posterPath(libraryFiles[i]).stem().wstring();
       nameCache.clear();
       if(!WritePrivateProfileString(L"names",key.c_str(),value.c_str(),(folder/L"library-names.ini").c_str())){
-        MessageBox(dialog,L"Could not save the name.",L"Litely",MB_ICONERROR);return TRUE;
+        MessageBox(dialog,L"无法保存名称。",L"Litely",MB_ICONERROR);return TRUE;
       }
       EndDialog(dialog,1);return TRUE;
     }
@@ -1100,7 +1100,7 @@ void sampleStats() {
   wchar_t gpu[64] = L"0 MiB";
   double video = videoMemoryMiB();
   if (video < 0)
-    wcscpy_s(gpu, L"Unavailable");
+    wcscpy_s(gpu, L"不可用");
   else
     swprintf_s(gpu, L"%.1f MiB", video);
   double percent = lastSample && now > lastSample
@@ -1127,13 +1127,13 @@ void sampleStats() {
     playingRAM+=(ram-playingRAM)/std::min(samples,10u);
   }
   if(source.empty())savingsText.clear();
-  else if(playing)savingsText=samples?L"Playing now. Pause it or cover the desktop to compare.":L"Measuring playback…";
-  else if(!samples)savingsText=L"Play this wallpaper on a visible desktop to measure a baseline.";
+  else if(playing)savingsText=samples?L"正在播放。暂停或遮挡桌面即可对比节省效果。":L"正在测量播放占用…";
+  else if(!samples)savingsText=L"请在可见桌面上播放此壁纸以测量基准占用。";
   else if(!previousPlaying && lastSample){
     double ramSaved=playingRAM-ram,cpuSaved=playingCPU-percent;
-    swprintf_s(value,L"%s: %.0f MiB %s RAM and %.1f%% %s CPU than while playing",
-               batteryOverride?L"Energy Saver":paused?L"Paused":L"Desktop covered",
-               std::fabs(ramSaved),ramSaved>=0?L"less":L"more",std::fabs(cpuSaved),cpuSaved>=0?L"less":L"more");
+    swprintf_s(value,L"%s：相比播放时内存%s %.0f MiB，CPU %s %.1f%%",
+               batteryOverride?L"节电模式":paused?L"已暂停":L"桌面已遮挡",
+               ramSaved>=0?L"节省":L"多占",std::fabs(ramSaved),cpuSaved>=0?L"节省":L"多占",std::fabs(cpuSaved));
     savingsText=value;
   }
   previousPlaying=playing;previousFrames=frames;
@@ -1143,7 +1143,7 @@ void sampleStats() {
 const wchar_t *actionCaption(){
   int i=selectedIndex();
   bool active=i>=0 && !_wcsicmp(libraryFiles[i].c_str(),source.c_str());
-  return active?(paused||batteryOverride?L"Resume":L"Pause"):L"Set wallpaper";
+  return active?(paused||batteryOverride?L"恢复":L"暂停"):L"设为壁纸";
 }
 void updateActionLabel(){
   int i=selectedIndex();
@@ -1355,7 +1355,7 @@ std::unique_ptr<Gdiplus::Bitmap> readTile(const fs::path &path){
 // The item on the desktop shows its status, then its format.
 void paintDetail(HDC buffer,int i,RECT r){
   if(_wcsicmp(libraryFiles[i].c_str(),source.c_str())){paintText(buffer,videoDetails[i],r,12,cMuted);return;}
-  int used=paintText(buffer,paused||batteryOverride?L"On desktop · paused":L"On desktop",r,12,cAccent);
+  int used=paintText(buffer,paused||batteryOverride?L"桌面使用中 · 已暂停":L"桌面使用中",r,12,cAccent);
   if(!videoDetails[i].empty() && r.left+used<r.right)paintText(buffer,L" · "+videoDetails[i],{r.left+used,r.top,r.right,r.bottom},12,cMuted);
 }
 void drawCell(HDC buffer,RECT r,int i,bool selected,bool hot,bool more,bool focus,bool grid){
@@ -1419,7 +1419,7 @@ LRESULT CALLBACK tileMenuProc(HWND w,UINT m,WPARAM a,LPARAM b){
     for(int k=0;k<3;k++){
       RECT item=menuItem(k);
       if(k==menuHot)fillRound(buffer,item,cHover,6);
-      paintText(buffer,k==0?actionCaption():k==1?L"Rename":L"Remove",{item.left+11,item.top,item.right-8,item.bottom},13,
+      paintText(buffer,k==0?actionCaption():k==1?L"重命名":L"移除",{item.left+11,item.top,item.right-8,item.bottom},13,
                 k==2?RGB(255,154,168):k==menuHot?cText:cSoft,FW_NORMAL,DT_VCENTER|DT_SINGLELINE);
     }
     {UiDC mapping(buffer);panel(buffer,{11,77,165,78},cLine);}
@@ -1871,16 +1871,16 @@ void drawSwatches(HDC dc,RECT r){
 const wchar_t *choiceDescription(int id){
   if(id==112){
     static std::wstring text;
-    text=source.empty()?L"Taken from the wallpaper on your desktop.":L"Taken from the wallpaper on your desktop: "+displayName(source)+L".";
+    text=source.empty()?L"从当前桌面壁纸自动提取。":L"从当前桌面壁纸自动提取："+displayName(source)+L"。";
     return text.c_str();
   }
   if(id==113)return L"";
-  if(id==114)return L"Opens Litely in the tray when you sign in, so your wallpaper plays right away.";
-  if(id==111)return batteryCopyFailed?L"Couldn't make the 30 fps copy of this video.":
-                                      L"On battery, plays a 30 fps copy of wallpapers above 30 fps. The copy is made once, in the background.";
-  return id==103?L"Resumes instantly when the desktop is uncovered. Keeps video memory reserved.":
-         id==104?L"Releases video memory while paused or covered. Resuming takes a moment longer.":
-                 L"On battery with Energy Saver on, shows a still and releases video memory.";
+  if(id==114)return L"登录 Windows 时在系统托盘自动启动 Litely，立即播放壁纸。";
+  if(id==111)return batteryCopyFailed?L"无法为此视频生成 30 fps 副本。":
+                                      L"使用电池时，对高于 30 fps 的壁纸自动播放 30 fps 副本（后台仅生成一次）。";
+  return id==103?L"露出桌面时瞬间恢复播放，会保留显存占用。":
+         id==104?L"暂停或桌面被遮挡时彻底释放显存，恢复播放时会稍慢片刻。":
+                 L"使用电池且开启节电模式时，仅显示静态画面并释放显存。";
 }
 LRESULT CALLBACK libraryProc(HWND w, UINT message, WPARAM a, LPARAM b) {
   try {
@@ -1890,7 +1890,7 @@ LRESULT CALLBACK libraryProc(HWND w, UINT message, WPARAM a, LPARAM b) {
       uiBrush = CreateSolidBrush(cWindow);
       uiFont =
           CreateFont(-16, 0, 0, 0, 400, FALSE, FALSE, FALSE, DEFAULT_CHARSET, 0,
-                     0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
+                     0, CLEARTYPE_QUALITY, 0, textFace());
       auto control = [&](const wchar_t *cls, const wchar_t *text, DWORD style,
                          int id) {
         HWND c =
@@ -1910,20 +1910,20 @@ LRESULT CALLBACK libraryProc(HWND w, UINT message, WPARAM a, LPARAM b) {
       }
       loadAccent();
       refreshAccent();
-      control(L"BUTTON", L"Add video", BS_OWNERDRAW, 101);
-      control(L"BUTTON", L"Set wallpaper", BS_OWNERDRAW, 102);
-      control(L"BUTTON", L"Smooth resume", BS_AUTORADIOBUTTON | WS_GROUP, 103);
-      control(L"BUTTON", L"Maximum savings", BS_AUTORADIOBUTTON, 104);
-      control(L"BUTTON", L"Pause when Energy Saver is on",
+      control(L"BUTTON", L"添加视频", BS_OWNERDRAW, 101);
+      control(L"BUTTON", L"设为壁纸", BS_OWNERDRAW, 102);
+      control(L"BUTTON", L"流畅恢复", BS_AUTORADIOBUTTON | WS_GROUP, 103);
+      control(L"BUTTON", L"极致省资源", BS_AUTORADIOBUTTON, 104);
+      control(L"BUTTON", L"节电模式时暂停",
               BS_AUTOCHECKBOX | WS_GROUP, 105);
-      control(L"BUTTON", L"30 fps on battery", BS_AUTOCHECKBOX, 111);
-      control(L"BUTTON", L"Match wallpaper", BS_AUTORADIOBUTTON | WS_GROUP, 112);
-      control(L"BUTTON", L"Choose a color", BS_AUTORADIOBUTTON, 113);
-      control(L"BUTTON", L"Start with Windows", BS_AUTOCHECKBOX | WS_GROUP, 114);
-      control(L"BUTTON", L"Remove", BS_OWNERDRAW, 109);
-      control(L"BUTTON", L"Settings", BS_OWNERDRAW, 106);
-      control(L"BUTTON", L"Tray menu", BS_OWNERDRAW, 108);
-      control(L"BUTTON", L"Library", BS_OWNERDRAW, 107);
+      control(L"BUTTON", L"电池供电时限制 30 fps", BS_AUTOCHECKBOX, 111);
+      control(L"BUTTON", L"跟随壁纸取色", BS_AUTORADIOBUTTON | WS_GROUP, 112);
+      control(L"BUTTON", L"自定义颜色", BS_AUTORADIOBUTTON, 113);
+      control(L"BUTTON", L"开机自动启动", BS_AUTOCHECKBOX | WS_GROUP, 114);
+      control(L"BUTTON", L"移除", BS_OWNERDRAW, 109);
+      control(L"BUTTON", L"设置", BS_OWNERDRAW, 106);
+      control(L"BUTTON", L"托盘菜单", BS_OWNERDRAW, 108);
+      control(L"BUTTON", L"壁纸库", BS_OWNERDRAW, 107);
       placeList();
       SetTimer(w, 1, 1000, nullptr);
       return 0;
@@ -1978,7 +1978,7 @@ LRESULT CALLBACK libraryProc(HWND w, UINT message, WPARAM a, LPARAM b) {
       if(grid){move(GetDlgItem(w,106),12,ch-48,110,36);move(GetDlgItem(w,108),126,ch-48,120,36);}
       else{move(GetDlgItem(w,106),12,ch-92,sideWidth-24,36);move(GetDlgItem(w,108),12,ch-50,sideWidth-24,36);}
       const wchar_t *caption=actionCaption();
-      int actionWidth=!wcscmp(caption,L"Set wallpaper")?128:!wcscmp(caption,L"Resume")?96:88;
+      int actionWidth=!wcscmp(caption,L"设为壁纸")?120:!wcscmp(caption,L"恢复")?96:88;
       move(GetDlgItem(w,102),cw-28-actionWidth,sideFull?ch-48:hero+16,actionWidth,36);
       move(GetDlgItem(w,109),cw-28-actionWidth-108,hero+16,100,36);
       move(GetDlgItem(w,107),sideWidth+18,80,104,32);
@@ -2195,7 +2195,7 @@ LRESULT CALLBACK libraryProc(HWND w, UINT message, WPARAM a, LPARAM b) {
         if(DialogBoxParam(instance,MAKEINTRESOURCE(310),w,removeProc,(LPARAM)name.c_str())!=IDOK)return 0;
         auto removed=libraryFiles[i];libraryFiles.erase(libraryFiles.begin()+i);
         try{saveLibrary();}catch(...){libraryFiles.insert(libraryFiles.begin()+i,removed);throw;}
-        if(!_wcsicmp(removed.c_str(),source.c_str())){closePlayer();paused=true;freezePending=posterPending=false;position=0;source.clear();saveState();status(L"Litely - no wallpaper selected");}
+        if(!_wcsicmp(removed.c_str(),source.c_str())){closePlayer();paused=true;freezePending=posterPending=false;position=0;source.clear();saveState();status(L"Litely - 未选择壁纸");}
         ++previewRequest;fillList();return 0;
       }
       if(id==110 || (id==100 && HIWORD(a)==LBN_DBLCLK)){
@@ -2225,7 +2225,7 @@ LRESULT CALLBACK libraryProc(HWND w, UINT message, WPARAM a, LPARAM b) {
         if (i >= 0) {
           if (!fs::exists(libraryFiles[i])) {
             MessageBox(
-                w, L"This video has moved. Add its new location with Add video.",
+                w, L"该视频文件已移动，请点击「添加视频」重新导入其新位置。",
                 L"Litely", MB_OK);
             return 0;
           }
@@ -2268,7 +2268,7 @@ LRESULT CALLBACK libraryProc(HWND w, UINT message, WPARAM a, LPARAM b) {
         bool on = SendMessage(GetDlgItem(w, 114), BM_GETCHECK, 0, 0) == BST_CHECKED;
         if (!setStartWithWindows(on)) {
           SendMessage(GetDlgItem(w, 114), BM_SETCHECK, on ? BST_UNCHECKED : BST_CHECKED, 0);
-          MessageBox(w, L"Windows didn't allow Litely to change its startup setting.", L"Litely", MB_ICONERROR);
+          MessageBox(w, L"Windows 不允许 Litely 修改开机自启设置。", L"Litely", MB_ICONERROR);
         }
         InvalidateRect(GetDlgItem(w, 114), nullptr, FALSE);
         return 0;
@@ -2374,7 +2374,7 @@ LRESULT CALLBACK libraryProc(HWND w, UINT message, WPARAM a, LPARAM b) {
       }
       DrawIconEx(dc,px(23),px(16),LoadIcon(instance,MAKEINTRESOURCE(IDI_LITELY)),px(32),px(32),0,nullptr,DI_NORMAL);
       paintText(dc,L"Litely",{66,16,236,50},22,cText,FW_SEMIBOLD,DT_LEFT|DT_VCENTER|DT_SINGLELINE,displayFace());
-      paintText(dc,L"Library",{24,84,120,108},15,cText,FW_SEMIBOLD,DT_LEFT|DT_VCENTER|DT_SINGLELINE);
+      paintText(dc,L"壁纸库",{24,84,120,108},15,cText,FW_SEMIBOLD,DT_LEFT|DT_VCENTER|DT_SINGLELINE);
       {
         int middle=(65+r.bottom)/2;bool lit=splitHot || splitDrag;
         RECT grip{sideWidth-8,middle-24,sideWidth+8,middle+24};
@@ -2387,30 +2387,30 @@ LRESULT CALLBACK libraryProc(HWND w, UINT message, WPARAM a, LPARAM b) {
         // With the preview hidden, playback state and usage fade in and sit in the bottom bar beside the action button.
         int y=r.bottom-48,edge=r.right-28;
         const wchar_t *caption=actionCaption();
-        edge-=(!wcscmp(caption,L"Set wallpaper")?128:!wcscmp(caption,L"Resume")?96:88)+22;
+        edge-=(!wcscmp(caption,L"设为壁纸")?120:!wcscmp(caption,L"恢复")?96:88)+22;
         for(int k=2;k>=0;k--){
           const auto &value=k==0?cpuValue:k==1?ramValue:gpuValue;
           int used=paintText(dc,value,{edge-120,y,edge,y+36},13,mixColor(cWindow,cText,barFade),FW_SEMIBOLD,DT_RIGHT|DT_VCENTER|DT_SINGLELINE);
-          int label=paintText(dc,k==0?L"CPU":k==1?L"RAM":L"Video memory",{edge-used-116,y,edge-used-6,y+36},12,mixColor(cWindow,cMuted,barFade),FW_NORMAL,DT_RIGHT|DT_VCENTER|DT_SINGLELINE);
+          int label=paintText(dc,k==0?L"CPU":k==1?L"内存":L"显存",{edge-used-116,y,edge-used-6,y+36},12,mixColor(cWindow,cMuted,barFade),FW_NORMAL,DT_RIGHT|DT_VCENTER|DT_SINGLELINE);
           edge-=used+6+label+22;
         }
         if(!source.empty() && edge>330){
           bool playing=!paused && !batteryOverride && !covered;
-          const wchar_t *state=batteryOverride?L"Paused for Energy Saver":paused?L"Paused":covered?L"Desktop covered":L"Playing";
+          const wchar_t *state=batteryOverride?L"节电模式下已暂停":paused?L"已暂停":covered?L"桌面已遮挡":L"播放中";
           int used=paintText(dc,state,{262,y,edge,y+36},13,mixColor(cWindow,cSoft,barFade),FW_NORMAL,DT_VCENTER|DT_SINGLELINE);
           paintText(dc,displayName(source),{262+used+8,y,edge,y+36},13,playing?mixColor(cWindow,cAccent,barFade):cMuted,FW_SEMIBOLD,DT_VCENTER|DT_SINGLELINE);
         }
       }else if(settingsPage){
         int o=(int)std::lround(settingsOffset),saved=SaveDC(dc);
         IntersectClipRect(dc,0,px(settingsTop),pixels.right,pixels.bottom);
-        paintText(dc,L"Settings",{left,118-o,right,158-o},28,cText,FW_SEMIBOLD);
-        paintText(dc,L"Performance",{left,176-o,right,198-o},15,cText,FW_SEMIBOLD);
-        paintText(dc,playbackPath.empty()?L"Playback starts with the next wallpaper":playbackPath,{left+120,178-o,right,198-o},13,cMuted,FW_NORMAL,DT_RIGHT|DT_SINGLELINE|DT_END_ELLIPSIS);
+        paintText(dc,L"设置",{left,118-o,right,158-o},28,cText,FW_SEMIBOLD);
+        paintText(dc,L"性能模式",{left,176-o,right,198-o},15,cText,FW_SEMIBOLD);
+        paintText(dc,playbackPath.empty()?L"将在下次切换壁纸时生效":playbackPath,{left+120,178-o,right,198-o},13,cMuted,FW_NORMAL,DT_RIGHT|DT_SINGLELINE|DT_END_ELLIPSIS);
         {UiDC mapping(dc);panel(dc,{left,358-o,right,359-o},cLine);panel(dc,{left,566-o,right,567-o},cLine);panel(dc,{left,774-o,right,775-o},cLine);}
-        paintText(dc,L"Battery",{left,376-o,right,398-o},15,cText,FW_SEMIBOLD);
-        paintText(dc,L"Appearance",{left,584-o,right,606-o},15,cText,FW_SEMIBOLD);
-        paintText(dc,L"Accent color for buttons, highlights and selection",{left+120,586-o,right,606-o},13,cMuted,FW_NORMAL,DT_RIGHT|DT_SINGLELINE|DT_END_ELLIPSIS);
-        paintText(dc,L"Startup",{left,792-o,right,814-o},15,cText,FW_SEMIBOLD);
+        paintText(dc,L"电池",{left,376-o,right,398-o},15,cText,FW_SEMIBOLD);
+        paintText(dc,L"外观",{left,584-o,right,606-o},15,cText,FW_SEMIBOLD);
+        paintText(dc,L"用于按钮、高亮与选中状态的主题强调色",{left+120,586-o,right,606-o},13,cMuted,FW_NORMAL,DT_RIGHT|DT_SINGLELINE|DT_END_ELLIPSIS);
+        paintText(dc,L"启动",{left,792-o,right,814-o},15,cText,FW_SEMIBOLD);
         RestoreDC(dc,saved);
         if(int limit=settingsLimit(r.bottom)){
           int view=r.bottom-settingsTop,tall=std::max(28,view*view/(view+limit)),top=settingsTop+(int)((view-tall)*settingsOffset/limit);
@@ -2448,8 +2448,8 @@ LRESULT CALLBACK libraryProc(HWND w, UINT message, WPARAM a, LPARAM b) {
         }
         if(i<0)paintIcon(dc,L"",{art.left,art.top,art.right,art.bottom-70},40,mixColor(cWindow,cMuted,previewOpacity));
         roundCorners(dc,art,12,cWindow);
-        std::wstring details=i>=0?videoDetails[i]+(isPlaybackCopy(libraryFiles[i])?L" · Playback copy":L" · Original file"):L"Use Add video to import a video";
-        std::wstring name=i>=0?displayName(libraryFiles[i]):L"Add your first wallpaper";
+        std::wstring details=i>=0?videoDetails[i]+(isPlaybackCopy(libraryFiles[i])?L" · 播放副本":L" · 原文件"):L"点击「添加视频」导入您的视频";
+        std::wstring name=i>=0?displayName(libraryFiles[i]):L"添加您的第一张壁纸";
         paintText(dc,details,{left+22,hero-82,right-18,hero-62},13,mixColor(cRaised,RGB(227,222,233),previewOpacity));
         RECT nameBox{left+22,hero-60,right-58,hero-12};
         if(i>=0){
@@ -2466,27 +2466,27 @@ LRESULT CALLBACK libraryProc(HWND w, UINT message, WPARAM a, LPARAM b) {
         paintText(dc,name,nameBox,34,mixColor(cWindow,cText,previewOpacity),FW_SEMIBOLD);
         bool active=i>=0 && !_wcsicmp(libraryFiles[i].c_str(),source.c_str());
         bool playing=active && !paused && !batteryOverride && !covered;
-        const wchar_t *state=i<0?L"":!active?L"Not on desktop":batteryOverride?L"Paused for Energy Saver":paused?L"Paused":
-                            covered?L"Desktop covered":playingFile!=source?L"Playing · 30 fps on battery":L"Playing";
+        const wchar_t *state=i<0?L"":!active?L"未设为壁纸":batteryOverride?L"节电模式下已暂停":paused?L"已暂停":
+                            covered?L"桌面已遮挡":playingFile!=source?L"播放中 · 电池 30 fps":L"播放中";
         const wchar_t *glyph=i<0?L"":!active?L"":playing?L"":L"";
         paintIcon(dc,glyph,{left,hero+24,left+18,hero+44},14,playing?mixColor(cWindow,cAccent,previewOpacity):cSoft);
-        paintText(dc,state,{left+26,hero+16,right-(!wcscmp(actionCaption(),L"Set wallpaper")?128:!wcscmp(actionCaption(),L"Resume")?96:88)-124,hero+52},13,mixColor(cWindow,cSoft,previewOpacity),FW_NORMAL,DT_VCENTER|DT_SINGLELINE);
+        paintText(dc,state,{left+26,hero+16,right-(!wcscmp(actionCaption(),L"设为壁纸")?120:!wcscmp(actionCaption(),L"恢复")?96:88)-124,hero+52},13,mixColor(cWindow,cSoft,previewOpacity),FW_NORMAL,DT_VCENTER|DT_SINGLELINE);
         int divider=hero+68;
         {UiDC mapping(dc);panel(dc,{left,divider,right,divider+1},cLine);}
-        int headingEnd=left+paintText(dc,L"Litely usage",{left,divider+18,right,divider+40},15,mixColor(cWindow,cText,previewOpacity),FW_SEMIBOLD);
+        int headingEnd=left+paintText(dc,L"Litely 资源占用",{left,divider+18,right,divider+40},15,mixColor(cWindow,cText,previewOpacity),FW_SEMIBOLD);
         if(!source.empty())
           paintText(dc,L"·  "+displayName(source),{headingEnd+10,divider+21,right,divider+40},12,mixColor(cWindow,cMuted,previewOpacity));
         int col=(right-left)/3;
         // One wording for all three columns: the long one only when every column fits it.
-        const wchar_t *without=L" without this window";
+        const wchar_t *without=L"（关闭此窗口后）";
         for(int k=0;k<3;k++)
           if(!closedValues[k].empty() && paintText(dc,closedValues[k]+without,{0,0,0,0},12,0,FW_NORMAL,DT_CALCRECT|DT_SINGLELINE)>col-(k?30:12)){
-            without=L" if closed";break;
+            without=L"（关闭后）";break;
           }
         for(int k=0;k<3;k++){
           int x=left+col*k;
           if(k){UiDC mapping(dc);panel(dc,{x-1,divider+52,x,divider+112},cLine);x+=18;}
-          paintText(dc,k==0?L"CPU":k==1?L"RAM":L"Video memory",{x,divider+50,right,divider+68},12,mixColor(cWindow,cMuted,previewOpacity));
+          paintText(dc,k==0?L"CPU":k==1?L"内存":L"显存",{x,divider+50,right,divider+68},12,mixColor(cWindow,cMuted,previewOpacity));
           const auto &value=k==0?cpuValue:k==1?ramValue:gpuValue;
           size_t space=value.find(L' ');
           int end=x+paintText(dc,value.substr(0,space),{x,divider+68,right,divider+98},23,mixColor(cWindow,cText,previewOpacity),FW_SEMIBOLD,DT_LEFT|DT_TOP|DT_SINGLELINE,textFace());
@@ -2532,14 +2532,14 @@ LRESULT CALLBACK libraryProc(HWND w, UINT message, WPARAM a, LPARAM b) {
     }
   } catch (HRESULT error) {
     wchar_t text[160];
-    swprintf_s(text, L"Litely could not complete that action (0x%08X).", unsigned(error));
+    swprintf_s(text, L"Litely 无法完成该操作 (0x%08X)。", unsigned(error));
     MessageBox(w, text, L"Litely", MB_OK | MB_ICONERROR);
   } catch (const std::exception &error) {
     wchar_t text[400];
-    swprintf_s(text, L"Litely could not complete that action.\n%hs", error.what());
+    swprintf_s(text, L"Litely 无法完成该操作。\n%hs", error.what());
     MessageBox(w, text, L"Litely", MB_OK | MB_ICONERROR);
   } catch (...) {
-    MessageBox(w, L"Litely could not complete that action.", L"Litely", MB_OK | MB_ICONERROR);
+    MessageBox(w, L"Litely 无法完成该操作。", L"Litely", MB_OK | MB_ICONERROR);
   }
   return DefWindowProc(w, message, a, b);
 }
